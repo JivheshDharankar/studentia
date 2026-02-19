@@ -18,6 +18,7 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
   const [receiverGroup, setReceiverGroup] = useState<string>('College')
   const [receiverGroupCustom, setReceiverGroupCustom] = useState<string>('')
   const [logs, setLogs] = useState<{ status: 'Granted' | 'Revoked'; receiver: string; data: string; txId: string }[]>([])
+  const apiBase = useMemo(() => import.meta.env.VITE_API_BASE as string | undefined, [])
   const { enqueueSnackbar } = useSnackbar()
   const { transactionSigner, activeAddress } = useWallet()
 
@@ -56,15 +57,6 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
     })
 
   const callConsent = async (action: 'grant' | 'revoke') => {
-    if (!transactionSigner || !activeAddress) {
-      enqueueSnackbar('Please connect wallet first', { variant: 'warning' })
-      return
-    }
-    if (!appId) {
-      enqueueSnackbar('Missing VITE_APP_ID env pointing to deployed contract', { variant: 'error' })
-      return
-    }
-
     const dataGroupValue = resolveDataGroup()
     const receiverGroupValue = resolveReceiverGroup()
 
@@ -75,38 +67,68 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
 
     setLoading(true)
     try {
-      const algod = algorand.client.algod
-      const suggestedParams = await algod.getTransactionParams().do()
-      suggestedParams.flatFee = true
-      suggestedParams.fee = 1_000
-
-      const atc = new algosdk.AtomicTransactionComposer()
-      atc.addMethodCall({
-        appID: appId,
-        method: makeMethod(action === 'grant' ? 'grant_consent' : 'revoke_consent'),
-        sender: activeAddress,
-        suggestedParams,
-        signer: transactionSigner,
-        methodArgs: [studentId.trim(), receiverGroupValue, dataGroupValue],
-      })
-
-      const result = await atc.execute(algod, 3)
-      const txId = result.txIDs[0]
-      const returnValue = result.methodResults[0]?.returnValue as string | undefined
-
-      enqueueSnackbar(`Txn sent: ${txId}`, { variant: 'success' })
-      setLogs((prev) => [
-        {
-          status: action === 'grant' ? 'Granted' : 'Revoked',
-          receiver: receiverGroupValue,
-          data: dataGroupValue,
-          txId,
-        },
-        ...prev,
-      ])
-
-      if (returnValue) {
-        enqueueSnackbar(`Contract returned: ${returnValue}`, { variant: 'info' })
+      if (apiBase) {
+        // Backend-signed path
+        const resp = await fetch(`${apiBase}/consents/${action === 'grant' ? 'grant' : 'revoke'}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(import.meta.env.VITE_API_TOKEN ? { Authorization: `Bearer ${import.meta.env.VITE_API_TOKEN}` } : {}) },
+          body: JSON.stringify({
+            studentId: studentId.trim(),
+            receiverGroup: receiverGroupValue,
+            dataGroup: dataGroupValue,
+          }),
+        })
+        const data = await resp.json()
+        if (!resp.ok) throw new Error(data.error || 'Backend error')
+        const txId = data.txId as string
+        enqueueSnackbar(`Txn sent: ${txId}`, { variant: 'success' })
+        setLogs((prev) => [
+          {
+            status: action === 'grant' ? 'Granted' : 'Revoked',
+            receiver: receiverGroupValue,
+            data: dataGroupValue,
+            txId,
+          },
+          ...prev,
+        ])
+        if (data.returnValue) enqueueSnackbar(`Contract returned: ${data.returnValue}`, { variant: 'info' })
+      } else {
+        // Frontend signer path
+        if (!transactionSigner || !activeAddress) {
+          enqueueSnackbar('Please connect wallet first', { variant: 'warning' })
+          return
+        }
+        if (!appId) {
+          enqueueSnackbar('Missing VITE_APP_ID env pointing to deployed contract', { variant: 'error' })
+          return
+        }
+        const algod = algorand.client.algod
+        const suggestedParams = await algod.getTransactionParams().do()
+        suggestedParams.flatFee = true
+        suggestedParams.fee = 1_000
+        const atc = new algosdk.AtomicTransactionComposer()
+        atc.addMethodCall({
+          appID: appId,
+          method: makeMethod(action === 'grant' ? 'grant_consent' : 'revoke_consent'),
+          sender: activeAddress,
+          suggestedParams,
+          signer: transactionSigner,
+          methodArgs: [studentId.trim(), receiverGroupValue, dataGroupValue],
+        })
+        const result = await atc.execute(algod, 3)
+        const txId = result.txIDs[0]
+        const returnValue = result.methodResults[0]?.returnValue as string | undefined
+        enqueueSnackbar(`Txn sent: ${txId}`, { variant: 'success' })
+        setLogs((prev) => [
+          {
+            status: action === 'grant' ? 'Granted' : 'Revoked',
+            receiver: receiverGroupValue,
+            data: dataGroupValue,
+            txId,
+          },
+          ...prev,
+        ])
+        if (returnValue) enqueueSnackbar(`Contract returned: ${returnValue}`, { variant: 'info' })
       }
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Unknown error'
