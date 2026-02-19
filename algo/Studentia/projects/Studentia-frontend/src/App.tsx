@@ -55,7 +55,7 @@ export default function App() {
       <WalletProvider manager={walletManager}>
         <Home />
         <Routes>
-          <StudentDashboard />
+          <Route path="/dashboard" element={<StudentDashboard />} />
         </Routes>
       </WalletProvider>
     </SnackbarProvider>

@@ -35,7 +35,7 @@ const DocumentUploads = ({ openModal, setModalState }: DocumentUploadsProps) => 
 
   const [selectedFileName, setSelectedFileName] = useState("");
   const [selectedMimeType, setSelectedMimeType] = useState("application/octet-stream");
-  const [selectedFileBase64, setSelectedFileBase64] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [docId, setDocId] = useState("");
   const [downloadOwnerId, setDownloadOwnerId] = useState("student-001");
@@ -80,21 +80,9 @@ const DocumentUploads = ({ openModal, setModalState }: DocumentUploadsProps) => 
 
   const onFileSelected = async (file: File | null) => {
     if (!file) return;
+    setSelectedFile(file);
     setSelectedFileName(file.name);
     setSelectedMimeType(file.type || "application/octet-stream");
-
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || "");
-        const commaIndex = result.indexOf(",");
-        resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
-      };
-      reader.onerror = () => reject(new Error("Failed to read file"));
-      reader.readAsDataURL(file);
-    });
-
-    setSelectedFileBase64(base64);
     enqueueSnackbar(`Loaded file: ${file.name}`, { variant: "success" });
   };
 
@@ -104,24 +92,23 @@ const DocumentUploads = ({ openModal, setModalState }: DocumentUploadsProps) => 
       enqueueSnackbar("studentId, receiverGroup, dataGroup are required", { variant: "warning" });
       return;
     }
-    if (!selectedFileName || !selectedFileBase64) {
+    if (!selectedFileName || !selectedFile) {
       enqueueSnackbar("Select a file first", { variant: "warning" });
       return;
     }
 
     setLoading(true);
     try {
-      const { resp, data } = await fetchDocumentsApi("/upload", {
+      const formData = new FormData();
+      formData.set("studentId", studentId.trim());
+      formData.set("receiverGroup", receiverGroup.trim());
+      formData.set("dataGroup", dataGroup.trim());
+      formData.set("file", selectedFile, selectedFileName);
+
+      const { resp, data } = await fetchDocumentsApi("/upload-form", {
         method: "POST",
-        headers: headers(true),
-        body: JSON.stringify({
-          studentId: studentId.trim(),
-          receiverGroup: receiverGroup.trim(),
-          dataGroup: dataGroup.trim(),
-          fileName: selectedFileName,
-          mimeType: selectedMimeType,
-          fileBase64: selectedFileBase64,
-        }),
+        headers: headers(false),
+        body: formData,
       });
       if (!resp.ok) throw new Error(data.error || "upload failed");
       const uploadedId = data.document?.id as string | undefined;
@@ -129,7 +116,12 @@ const DocumentUploads = ({ openModal, setModalState }: DocumentUploadsProps) => 
       enqueueSnackbar("Document uploaded", { variant: "success" });
       await listDocuments();
     } catch (e) {
-      enqueueSnackbar(`Upload failed: ${e instanceof Error ? e.message : "unknown"}`, { variant: "error" });
+      const message = e instanceof Error ? e.message : "unknown";
+      if (message.includes("status 413") || message.includes("PayloadTooLarge")) {
+        enqueueSnackbar("Upload failed: file too large for current backend limit", { variant: "error" });
+      } else {
+        enqueueSnackbar(`Upload failed: ${message}`, { variant: "error" });
+      }
     }
     setLoading(false);
   };
