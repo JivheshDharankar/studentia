@@ -1,11 +1,7 @@
-import AccessRequestsForm from "../components/AccessRequestsForm";
+import { RequestersManager } from '@/features/requesters/RequestersManager'
 
 function AccessRequestsPage() {
-  return (
-    <div>
-      <AccessRequestsForm />
-    </div>
-  );
+  return <RequestersManager />
 }
 
 export default AccessRequestsPage;

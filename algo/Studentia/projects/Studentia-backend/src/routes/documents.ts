@@ -4,7 +4,9 @@ import { decryptBlob, encryptBlob } from '../utils/crypto.js'
 import { getConsentOnChain } from '../utils/algorand.js'
 import { DocumentModel } from '../models/Document.js'
 import { DataGroupModel } from '../models/DataGroup.js'
+import { RequesterIdentityModel } from '../models/RequesterIdentity.js'
 import { canonicalDefaultDataGroup, normalizeDataGroupName } from '../utils/dataGroups.js'
+import { normalizeRequestGroupName } from '../utils/requestGroups.js'
 
 export const documentsRouter = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } })
@@ -180,6 +182,7 @@ documentsRouter.get('/download/:id', async (req, res) => {
   const { id } = req.params
   const ownerStudentId = String(req.query.ownerStudentId || '')
   const requesterGroup = String(req.query.requesterGroup || '')
+  const requesterId = String(req.query.requesterId || '')
 
   if (!ownerStudentId) {
     return res.status(400).json({ error: 'ownerStudentId query param required' })
@@ -198,6 +201,21 @@ documentsRouter.get('/download/:id', async (req, res) => {
     if (!ownerAccess) {
       const isShared = doc.sharedWith.includes(requesterGroup)
       if (!isShared) return res.status(403).json({ error: 'document not shared with this group' })
+
+      if (requesterId) {
+        const member = await RequesterIdentityModel.findOne({
+          _id: requesterId,
+          studentId: ownerStudentId,
+          requestGroupNormalized: normalizeRequestGroupName(requesterGroup),
+          status: 'active',
+        }).lean()
+
+        if (!member) {
+          return res.status(403).json({
+            error: 'requesterId is not an active member of requesterGroup for this student',
+          })
+        }
+      }
 
       const consent = await getConsentOnChain({
         studentId: ownerStudentId,

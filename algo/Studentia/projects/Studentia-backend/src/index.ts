@@ -17,6 +17,7 @@ import { consentsRouter } from './routes/consents.js'
 import { documentsRouter } from './routes/documents.js'
 import { accessRequestsRouter } from './routes/accessRequests.js'
 import { dataGroupsRouter } from './routes/dataGroups.js'
+import { requestGroupsRouter } from './routes/requestGroups.js'
 import { connectMongo } from './utils/db.js'
 
 dotenv.config()
@@ -33,6 +34,7 @@ app.use('/consents', maybeAuth, consentsRouter)
 app.use('/documents', maybeAuth, documentsRouter)
 app.use('/access-requests', maybeAuth, accessRequestsRouter)
 app.use('/data-groups', maybeAuth, dataGroupsRouter)
+app.use('/request-groups', maybeAuth, requestGroupsRouter)
 
 const port = Number(process.env.API_PORT || 3000)
 

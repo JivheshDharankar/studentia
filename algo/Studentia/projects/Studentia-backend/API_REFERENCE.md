@@ -442,6 +442,111 @@ Notes:
 }
 ```
 
+## 19) List request groups for a student
+### Request
+`GET /request-groups/:studentId`
+
+### Example
+`GET /request-groups/student-001`
+
+### Example response
+```json
+{
+  "ok": true,
+  "studentId": "student-001",
+  "requestGroups": [
+    {
+      "id": "default:college",
+      "studentId": "student-001",
+      "name": "College",
+      "isCustom": false,
+      "memberCount": 0,
+      "createdAt": null
+    },
+    {
+      "id": "default:recruiters",
+      "studentId": "student-001",
+      "name": "Recruiters",
+      "isCustom": false,
+      "memberCount": 2,
+      "createdAt": null
+    }
+  ]
+}
+```
+
+## 20) Create custom request group
+### Request
+`POST /request-groups`
+
+Body:
+```json
+{
+  "studentId": "student-001",
+  "name": "Scholarship Committee"
+}
+```
+
+## 21) List requester members in a request group
+### Request
+`GET /request-groups/:studentId/members/:groupName`
+
+### Example
+`GET /request-groups/student-001/members/Recruiters`
+
+## 22) Add requester member
+### Request
+`POST /request-groups/members`
+
+Body:
+```json
+{
+  "studentId": "student-001",
+  "requestGroup": "Recruiters",
+  "displayName": "Asha Verma",
+  "email": "asha@company.com",
+  "organization": "Acme Talent"
+}
+```
+
+### Example response
+```json
+{
+  "ok": true,
+  "member": {
+    "id": "67ef...",
+    "studentId": "student-001",
+    "requestGroupName": "Recruiters",
+    "displayName": "Asha Verma",
+    "email": "asha@company.com",
+    "walletAddress": "",
+    "organization": "Acme Talent",
+    "status": "active"
+  }
+}
+```
+
+## 23) Update requester member status
+### Request
+`PATCH /request-groups/members/:id/status`
+
+Body:
+```json
+{
+  "status": "inactive"
+}
+```
+
+## 24) Optional requester identity check during download
+`GET /documents/download/:id?ownerStudentId=student-001&requesterGroup=Recruiters&requesterId=67ef...`
+
+Notes:
+- `requesterId` is optional to preserve compatibility with existing clients.
+- When provided, backend validates that requester is an active member of the given request group.
+
+## Algorand note (real execution)
+Consent grant/revoke and consent checks use live Algorand RPC calls against the configured network (`ALGOD_SERVER`, `APP_ID`, signer mnemonic). This is not simulated behavior.
+
 ## PowerShell test commands
 ```powershell
 # 1) Health

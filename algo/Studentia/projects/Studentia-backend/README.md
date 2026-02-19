@@ -35,6 +35,11 @@ API_PORT=3000
 - `GET /health` → `{ ok: true }`
 - `GET /data-groups/:studentId` → list default + custom data groups for student
 - `POST /data-groups` → create custom data group for student
+- `GET /request-groups/:studentId` → list default + custom request groups for student
+- `POST /request-groups` → create custom request group for student
+- `GET /request-groups/:studentId/members/:groupName` → list requester identities in a request group
+- `POST /request-groups/members` → add requester identity to request group
+- `PATCH /request-groups/members/:id/status` → activate/deactivate requester identity
 - `POST /consents/grant` → body `{ studentId, receiverGroup, dataGroup, dataBlob? }` → `{ ok, txId, returnValue }`
 - `POST /consents/revoke` → body `{ studentId, receiverGroup, dataGroup }` → `{ ok, txId, returnValue }`
 - `GET /consents/:studentId` → `{ ok, records: [...] }`
@@ -52,6 +57,8 @@ API_PORT=3000
 Full request/response examples: see `API_REFERENCE.md`.
 
 Frontend handoff docs for file upload + data-group flow: see `FRONTEND_FILE_FLOW_GUIDE.md`.
+
+All consent grant/revoke and read checks use real Algorand calls to the configured network (LocalNet/TestNet/MainNet), not simulated state.
 
 Auth: if `API_TOKEN` is set, include header `Authorization: Bearer <API_TOKEN>`.
 
