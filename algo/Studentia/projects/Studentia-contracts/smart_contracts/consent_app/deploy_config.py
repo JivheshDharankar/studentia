@@ -34,11 +34,7 @@ def deploy() -> None:
         )
 
     response = app_client.send.grant_consent(
-        args={
-            "student_id": "demo-student",
-            "receiver_group": "college",
-            "data_group": "academic",
-        }
+        args=("demo-student", "college", "academic")
     )
     logger.info(
         f"Called grant_consent on {app_client.app_name} ({app_client.app_id}) "
