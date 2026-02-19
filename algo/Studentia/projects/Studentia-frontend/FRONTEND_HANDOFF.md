@@ -9,6 +9,8 @@ Audience: teammate taking over UI/UX and adding state (Zustand) while keeping th
   - `POST /consents/grant` body `{ studentId, receiverGroup, dataGroup, dataBlob? }` → `{ ok, txId, returnValue }`
   - `POST /consents/revoke` body `{ studentId, receiverGroup, dataGroup }` → `{ ok, txId, returnValue }`
   - `GET /consents/:studentId` → `{ ok, records: [...] }`
+  - `GET /consents/onchain/:studentId/:receiverGroup/:dataGroup` → exact tuple status from chain
+  - `GET /consents/onchain/:studentId` → bulk on-chain statuses for known tuples
 - Auth header when enabled: `Authorization: Bearer <API_TOKEN>`
 
 ## Frontend env for LocalNet
@@ -85,6 +87,10 @@ async function get(path: string) {
 2) Grant call returns `txId` and `GRANTED:...` (LocalNet needs backend running with valid signer mnemonic).
 3) Revoke call returns `txId` and `REVOKED:...`.
 4) Status reflects latest state after each action.
+5) On-chain refresh shows `granted/revoked/none` from `/consents/onchain/:studentId`.
+
+## API examples
+- See backend API guide: `projects/Studentia-backend/API_REFERENCE.md`
 
 ## If backend auth or network changes
 - Auth off: remove `VITE_API_TOKEN` and stop sending the header.

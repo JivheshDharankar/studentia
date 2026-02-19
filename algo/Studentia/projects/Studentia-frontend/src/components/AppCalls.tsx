@@ -19,6 +19,7 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
   const [receiverGroupCustom, setReceiverGroupCustom] = useState<string>("");
   const [logs, setLogs] = useState<{ status: "Granted" | "Revoked"; receiver: string; data: string; txId: string }[]>([]);
   const [records, setRecords] = useState<{ status: string; receiver: string; data: string; txId: string }[]>([]);
+  const [onChainStatuses, setOnChainStatuses] = useState<{ status: string; receiver: string; data: string; boxKey: string }[]>([]);
   const apiBase = useMemo(() => import.meta.env.VITE_API_BASE as string | undefined, []);
   const { enqueueSnackbar } = useSnackbar();
   const { transactionSigner, activeAddress } = useWallet();
@@ -33,7 +34,7 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
       case "mainnet":
         return "https://explorer.perawallet.app/tx/";
       default:
-        return ""; // LocalNet has no public explorer
+        return "";
     }
   }, [algodConfig.network]);
 
@@ -57,6 +58,72 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
       returns: { type: "string" },
     });
 
+  const refreshStatus = async (student: string) => {
+    if (!apiBase) {
+      enqueueSnackbar("Backend API not configured; set VITE_API_BASE for status reads", { variant: "warning" });
+      return;
+    }
+    if (!student.trim()) {
+      enqueueSnackbar("Student ID is required to fetch status", { variant: "warning" });
+      return;
+    }
+    try {
+      const resp = await fetch(`${apiBase}/consents/${encodeURIComponent(student.trim())}`, {
+        headers: {
+          ...(import.meta.env.VITE_API_TOKEN ? { Authorization: `Bearer ${import.meta.env.VITE_API_TOKEN}` } : {}),
+        },
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Backend error");
+      const recs = (data.records as any[] | undefined) || [];
+      setRecords(
+        recs.map((r) => ({
+          status: r.status ?? "unknown",
+          receiver: r.receiverGroup ?? r.receiver ?? "",
+          data: r.dataGroup ?? r.data ?? "",
+          txId: r.txId ?? "",
+        }))
+      );
+      enqueueSnackbar("Status refreshed", { variant: "success" });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Unknown error";
+      enqueueSnackbar(`Error fetching status: ${message}`, { variant: "error" });
+    }
+  };
+
+  const refreshOnChainStatus = async (student: string) => {
+    if (!apiBase) {
+      enqueueSnackbar("Backend API not configured; set VITE_API_BASE for on-chain reads", { variant: "warning" });
+      return;
+    }
+    if (!student.trim()) {
+      enqueueSnackbar("Student ID is required to fetch on-chain status", { variant: "warning" });
+      return;
+    }
+    try {
+      const resp = await fetch(`${apiBase}/consents/onchain/${encodeURIComponent(student.trim())}`, {
+        headers: {
+          ...(import.meta.env.VITE_API_TOKEN ? { Authorization: `Bearer ${import.meta.env.VITE_API_TOKEN}` } : {}),
+        },
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Backend error");
+      const statuses = (data.statuses as any[] | undefined) || [];
+      setOnChainStatuses(
+        statuses.map((s) => ({
+          status: s.status ?? "unknown",
+          receiver: s.receiverGroup ?? "",
+          data: s.dataGroup ?? "",
+          boxKey: s.boxKey ?? "",
+        }))
+      );
+      enqueueSnackbar("On-chain status refreshed", { variant: "success" });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Unknown error";
+      enqueueSnackbar(`Error fetching on-chain status: ${message}`, { variant: "error" });
+    }
+  };
+
   const callConsent = async (action: "grant" | "revoke") => {
     const dataGroupValue = resolveDataGroup();
     const receiverGroupValue = resolveReceiverGroup();
@@ -69,7 +136,6 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
     setLoading(true);
     try {
       if (apiBase) {
-        // Backend-signed path
         const resp = await fetch(`${apiBase}/consents/${action === "grant" ? "grant" : "revoke"}`, {
           method: "POST",
           headers: {
@@ -96,10 +162,8 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
           ...prev,
         ]);
         if (data.returnValue) enqueueSnackbar(`Contract returned: ${data.returnValue}`, { variant: "info" });
-        // fetch latest records after backend write
         await refreshStatus(studentId.trim());
       } else {
-        // Frontend signer path
         if (!transactionSigner || !activeAddress) {
           enqueueSnackbar("Please connect wallet first", { variant: "warning" });
           return;
@@ -148,39 +212,6 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
       enqueueSnackbar(`Error sending consent txn: ${message}`, { variant: "error" });
     }
     setLoading(false);
-  };
-
-  const refreshStatus = async (student: string) => {
-    if (!apiBase) {
-      enqueueSnackbar("Backend API not configured; set VITE_API_BASE for status reads", { variant: "warning" });
-      return;
-    }
-    if (!student.trim()) {
-      enqueueSnackbar("Student ID is required to fetch status", { variant: "warning" });
-      return;
-    }
-    try {
-      const resp = await fetch(`${apiBase}/consents/${encodeURIComponent(student.trim())}`, {
-        headers: {
-          ...(import.meta.env.VITE_API_TOKEN ? { Authorization: `Bearer ${import.meta.env.VITE_API_TOKEN}` } : {}),
-        },
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || "Backend error");
-      const recs = (data.records as any[] | undefined) || [];
-      setRecords(
-        recs.map((r) => ({
-          status: r.status ?? "unknown",
-          receiver: r.receiverGroup ?? r.receiver ?? "",
-          data: r.dataGroup ?? r.data ?? "",
-          txId: r.txId ?? "",
-        }))
-      );
-      enqueueSnackbar("Status refreshed", { variant: "success" });
-    } catch (e) {
-      const message = e instanceof Error ? e.message : "Unknown error";
-      enqueueSnackbar(`Error fetching status: ${message}`, { variant: "error" });
-    }
   };
 
   return (
@@ -248,13 +279,11 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
               {loading ? <span className="loading loading-spinner" /> : "Revoke"}
             </button>
           </div>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => refreshStatus(studentId)}
-            disabled={loading}
-          >
+          <button type="button" className="btn btn-outline" onClick={() => refreshStatus(studentId)} disabled={loading}>
             Refresh status
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => refreshOnChainStatus(studentId)} disabled={loading}>
+            Refresh on-chain
           </button>
         </div>
 
@@ -292,9 +321,23 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
                   <div>
                     {rec.status} → {rec.receiver} / {rec.data}
                   </div>
-                  <div className="text-xs text-blue-700 break-all">
-                    Txn: {rec.txId || "n/a"}
+                  <div className="text-xs text-blue-700 break-all">Txn: {rec.txId || "n/a"}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {onChainStatuses.length > 0 && (
+          <div className="mt-4 text-left">
+            <div className="font-semibold mb-2">Stored status (on-chain)</div>
+            <ul className="space-y-1 max-h-48 overflow-y-auto">
+              {onChainStatuses.map((rec, idx) => (
+                <li key={`${rec.boxKey}-${idx}`} className="text-sm border rounded p-2">
+                  <div>
+                    {rec.status} → {rec.receiver} / {rec.data}
                   </div>
+                  <div className="text-xs text-blue-700 break-all">Box: {rec.boxKey || "n/a"}</div>
                 </li>
               ))}
             </ul>

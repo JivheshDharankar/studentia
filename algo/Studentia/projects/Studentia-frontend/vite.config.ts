@@ -13,5 +13,11 @@ export default defineConfig({
         Buffer: true,
       },
     }),
+    tailwindcss(),
   ],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
 });
