@@ -131,6 +131,117 @@ Status meanings:
 }
 ```
 
+## 7) Upload document (MongoDB)
+### Request
+`POST /documents/upload`
+
+Body:
+```json
+{
+  "studentId": "student-001",
+  "receiverGroup": "Recruiters",
+  "dataGroup": "Portfolio",
+  "fileName": "resume.pdf",
+  "mimeType": "application/pdf",
+  "fileBase64": "JVBERi0xLjc..."
+}
+```
+
+### Example response
+```json
+{
+  "ok": true,
+  "document": {
+    "id": "67b7...",
+    "studentId": "student-001",
+    "receiverGroup": "Recruiters",
+    "dataGroup": "Portfolio",
+    "fileName": "resume.pdf",
+    "mimeType": "application/pdf",
+    "sizeBytes": 23456,
+    "storageMode": "encrypted",
+    "sharedWith": [],
+    "createdAt": "2026-02-20T..."
+  }
+}
+```
+
+## 8) List documents by student
+### Request
+`GET /documents/:studentId`
+
+### Example
+`GET /documents/student-001`
+
+### Example response
+```json
+{
+  "ok": true,
+  "documents": [
+    {
+      "id": "67b7...",
+      "studentId": "student-001",
+      "receiverGroup": "Recruiters",
+      "dataGroup": "Portfolio",
+      "fileName": "resume.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 23456,
+      "storageMode": "encrypted",
+      "sharedWith": [],
+      "createdAt": "2026-02-20T..."
+    }
+  ]
+}
+```
+
+## 9) Share document with receiver group (consent-gated)
+### Request
+`POST /documents/:id/share`
+
+Body:
+```json
+{
+  "studentId": "student-001",
+  "receiverGroup": "Recruiters"
+}
+```
+
+### Example response
+```json
+{
+  "ok": true,
+  "id": "67b7...",
+  "sharedWith": ["Recruiters"],
+  "onChainStatus": "granted"
+}
+```
+
+## 10) Download document payload
+### Request
+`GET /documents/download/:id?ownerStudentId=student-001&requesterGroup=Recruiters`
+
+Notes:
+- For owner access, pass only `ownerStudentId`.
+- For shared access, pass `ownerStudentId` and `requesterGroup`.
+
+### Example response
+```json
+{
+  "ok": true,
+  "document": {
+    "id": "67b7...",
+    "studentId": "student-001",
+    "receiverGroup": "Recruiters",
+    "dataGroup": "Portfolio",
+    "fileName": "resume.pdf",
+    "mimeType": "application/pdf",
+    "sizeBytes": 23456
+  },
+  "fileBase64": "JVBERi0xLjc...",
+  "accessMode": "shared"
+}
+```
+
 ## PowerShell test commands
 ```powershell
 # 1) Health
@@ -150,6 +261,19 @@ Invoke-WebRequest -Uri http://localhost:3000/consents/onchain/student-001/Recrui
 
 # 6) On-chain bulk
 Invoke-WebRequest -Uri http://localhost:3000/consents/onchain/student-001 -UseBasicParsing | Select-Object -ExpandProperty Content
+
+# 7) Upload sample text file as base64
+$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('hello-studentia'))
+Invoke-WebRequest -Uri http://localhost:3000/documents/upload -Method POST -ContentType 'application/json' -Body ("{\"studentId\":\"student-001\",\"receiverGroup\":\"Recruiters\",\"dataGroup\":\"Portfolio\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"fileBase64\":\"$b64\"}") -UseBasicParsing | Select-Object -ExpandProperty Content
+
+# 8) List docs
+Invoke-WebRequest -Uri http://localhost:3000/documents/student-001 -UseBasicParsing | Select-Object -ExpandProperty Content
+
+# 9) Share doc (replace <DOC_ID>)
+Invoke-WebRequest -Uri http://localhost:3000/documents/<DOC_ID>/share -Method POST -ContentType 'application/json' -Body '{"studentId":"student-001","receiverGroup":"Recruiters"}' -UseBasicParsing | Select-Object -ExpandProperty Content
+
+# 10) Download shared doc (replace <DOC_ID>)
+Invoke-WebRequest -Uri http://localhost:3000/documents/download/<DOC_ID>?ownerStudentId=student-001&requesterGroup=Recruiters -UseBasicParsing | Select-Object -ExpandProperty Content
 ```
 
 ## Troubleshooting

@@ -6,7 +6,7 @@ Express + TypeScript API for consent grant/revoke with Algorand app calls and op
 ```sh
 cd projects/Studentia-backend
 npm install
-npm run dev   # uses nodemon + ts-node-dev, watches src/*
+npm run dev   # uses nodemon + tsx, watches src/*
 ```
 
 ## Env vars (create .env)
@@ -14,6 +14,7 @@ npm run dev   # uses nodemon + ts-node-dev, watches src/*
 - `ALGOD_SERVER` / `ALGOD_PORT` / `ALGOD_TOKEN` (required): Algod endpoint (e.g., Testnet Algonode)
 - `SIGNER_MNEMONIC` (required): account that signs app calls
 - `DATA_ENC_KEY` (optional): base64 32-byte key for AES-GCM encrypting stored blobs
+- `MONGODB_URI` (required): Mongo connection string for document storage
 - `API_TOKEN` (optional): bearer token to protect the API
 - `API_PORT` (optional): default 3000
 
@@ -25,6 +26,7 @@ ALGOD_PORT=443
 ALGOD_TOKEN=
 SIGNER_MNEMONIC="word1 word2 ... word25"
 DATA_ENC_KEY=base64-32-byte-key-here
+MONGODB_URI=mongodb://127.0.0.1:27017/studentia
 API_TOKEN=devtoken
 API_PORT=3000
 ```
@@ -34,6 +36,12 @@ API_PORT=3000
 - `POST /consents/grant` → body `{ studentId, receiverGroup, dataGroup, dataBlob? }` → `{ ok, txId, returnValue }`
 - `POST /consents/revoke` → body `{ studentId, receiverGroup, dataGroup }` → `{ ok, txId, returnValue }`
 - `GET /consents/:studentId` → `{ ok, records: [...] }`
+- `POST /documents/upload` → upload/store base64 payload in Mongo
+- `GET /documents/:studentId` → list document metadata
+- `POST /documents/:id/share` → share only if on-chain consent is granted
+- `GET /documents/download/:id` → retrieve stored payload (owner/shared access rules)
+
+Full request/response examples: see `API_REFERENCE.md`.
 
 Auth: if `API_TOKEN` is set, include header `Authorization: Bearer <API_TOKEN>`.
 

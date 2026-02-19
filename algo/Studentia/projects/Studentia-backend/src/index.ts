@@ -14,6 +14,8 @@ import dotenv from 'dotenv'
 import bearer from 'passport-http-bearer'
 import passport from 'passport'
 import { consentsRouter } from './routes/consents.js'
+import { documentsRouter } from './routes/documents.js'
+import { connectMongo } from './utils/db.js'
 
 dotenv.config()
 
@@ -26,8 +28,18 @@ const maybeAuth = (_req: any, _res: any, next: any) => next()
 
 app.get('/health', (_req, res) => res.json({ ok: true }))
 app.use('/consents', maybeAuth, consentsRouter)
+app.use('/documents', maybeAuth, documentsRouter)
 
 const port = Number(process.env.API_PORT || 3000)
-app.listen(port, () => {
-  console.log(`API listening on :${port}`)
+
+async function start() {
+  await connectMongo()
+  app.listen(port, () => {
+    console.log(`API listening on :${port}`)
+  })
+}
+
+start().catch((err) => {
+  console.error('Failed to start API', err)
+  process.exit(1)
 })
