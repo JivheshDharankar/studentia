@@ -21,7 +21,10 @@
     "jest.disabledWorkspaceFolders": ["ROOT", "projects"],
     "dotenv.enableAutocloaking": false,
     "prisma-smart-formatter.typescript.defaultFormatter": "esbenp.prettier-vscode",
-    "prisma-smart-formatter.typescriptreact.defaultFormatter": "esbenp.prettier-vscode"
+    "prisma-smart-formatter.typescriptreact.defaultFormatter": "esbenp.prettier-vscode",
+    "chat.tools.terminal.autoApprove": {
+      "docker exec": true
+    }
   },
   "extensions": {
     "recommendations": ["joshx.workspace-terminals"]

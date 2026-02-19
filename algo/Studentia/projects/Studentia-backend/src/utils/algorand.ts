@@ -37,12 +37,17 @@ function method(name: string) {
   })
 }
 
+function consentBoxKey(args: { studentId: string; receiverGroup: string; dataGroup: string }) {
+  return `${args.studentId}:${args.receiverGroup}:${args.dataGroup}`
+}
+
 export async function callConsent(
   action: 'grant' | 'revoke',
   args: { studentId: string; receiverGroup: string; dataGroup: string }
 ) {
   const { appId } = config
   const acct = getAccount()
+  const boxKey = consentBoxKey(args)
   const suggested = await algod.getTransactionParams().do()
   suggested.flatFee = true
   suggested.fee = 1000
@@ -54,6 +59,12 @@ export async function callConsent(
     suggestedParams: suggested,
     signer: algosdk.makeBasicAccountTransactionSigner(acct),
     methodArgs: [args.studentId, args.receiverGroup, args.dataGroup],
+    boxes: [
+      {
+        appIndex: 0,
+        name: new TextEncoder().encode(boxKey),
+      },
+    ],
   })
   const result = await atc.execute(algod, 3)
   const txId = result.txIDs[0]

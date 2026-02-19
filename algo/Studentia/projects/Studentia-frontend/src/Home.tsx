@@ -1,30 +1,31 @@
 // src/components/Home.tsx
-import { useWallet } from '@txnlab/use-wallet-react'
-import React, { useMemo, useState } from 'react'
-import ConnectWallet from './components/ConnectWallet'
-import Transact from './components/Transact'
-import AppCalls from './components/AppCalls'
+import { useWallet } from "@txnlab/use-wallet-react";
+import React, { useMemo, useState } from "react";
+import ConnectWallet from "./components/ConnectWallet";
+import Transact from "./components/Transact";
+import AppCalls from "./components/AppCalls";
 
 interface HomeProps {}
 
 const Home: React.FC<HomeProps> = () => {
-  const [openWalletModal, setOpenWalletModal] = useState<boolean>(false)
-  const [openDemoModal, setOpenDemoModal] = useState<boolean>(false)
-  const [appCallsDemoModal, setAppCallsDemoModal] = useState<boolean>(false)
-  const { activeAddress } = useWallet()
-  const appId = useMemo(() => import.meta.env.VITE_APP_ID ?? 'Set VITE_APP_ID', [])
+  const [openWalletModal, setOpenWalletModal] = useState<boolean>(false);
+  const [openDemoModal, setOpenDemoModal] = useState<boolean>(false);
+  const [appCallsDemoModal, setAppCallsDemoModal] = useState<boolean>(false);
+  const { activeAddress } = useWallet();
+  const appId = useMemo(() => import.meta.env.VITE_APP_ID ?? "Set VITE_APP_ID", []);
+  const hasApiBase = useMemo(() => Boolean(import.meta.env.VITE_API_BASE), []);
 
   const toggleWalletModal = () => {
-    setOpenWalletModal(!openWalletModal)
-  }
+    setOpenWalletModal(!openWalletModal);
+  };
 
   const toggleDemoModal = () => {
-    setOpenDemoModal(!openDemoModal)
-  }
+    setOpenDemoModal(!openDemoModal);
+  };
 
   const toggleAppCallsModal = () => {
-    setAppCallsDemoModal(!appCallsDemoModal)
-  }
+    setAppCallsDemoModal(!appCallsDemoModal);
+  };
 
   return (
     <div className="hero min-h-screen bg-teal-400">
@@ -39,28 +40,20 @@ const Home: React.FC<HomeProps> = () => {
           <div className="stats shadow w-full">
             <div className="stat">
               <div className="stat-title">Wallet</div>
-              <div className="stat-value text-lg break-all">{activeAddress ?? 'Not connected'}</div>
+              <div className="stat-value text-lg break-all">{activeAddress ?? "Not connected"}</div>
             </div>
           </div>
 
           <div className="grid gap-3">
             <button data-test-id="connect-wallet" className="btn btn-primary" onClick={toggleWalletModal}>
-              {activeAddress ? 'Change / Disconnect Wallet' : 'Connect Wallet'}
+              {activeAddress ? "Change / Disconnect Wallet" : "Connect Wallet"}
             </button>
 
-            <button
-              data-test-id="appcalls-demo"
-              className={`btn ${!activeAddress ? 'btn-disabled' : ''}`}
-              onClick={toggleAppCallsModal}
-            >
+            <button data-test-id="appcalls-demo" className={`btn ${!activeAddress && !hasApiBase ? "btn-disabled" : ""}`} onClick={toggleAppCallsModal}>
               Consent: Grant / Revoke
             </button>
 
-            <button
-              data-test-id="transactions-demo"
-              className={`btn ${!activeAddress ? 'btn-disabled' : ''}`}
-              onClick={toggleDemoModal}
-            >
+            <button data-test-id="transactions-demo" className={`btn ${!activeAddress ? "btn-disabled" : ""}`} onClick={toggleDemoModal}>
               Send 1 Algo (test)
             </button>
           </div>
@@ -80,7 +73,7 @@ const Home: React.FC<HomeProps> = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Home
+export default Home;
