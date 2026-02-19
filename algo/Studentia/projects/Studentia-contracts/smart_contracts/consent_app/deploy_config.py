@@ -33,10 +33,6 @@ def deploy() -> None:
             )
         )
 
-    response = app_client.send.grant_consent(
-        args=("demo-student", "college", "academic")
-    )
     logger.info(
-        f"Called grant_consent on {app_client.app_name} ({app_client.app_id}) "
-        f"received: {response.abi_return}"
+        f"Deployed {app_client.app_name} ({app_client.app_id}); no post-deploy call executed"
     )

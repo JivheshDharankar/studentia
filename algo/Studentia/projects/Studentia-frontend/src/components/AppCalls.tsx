@@ -24,6 +24,17 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
   const algodConfig = getAlgodConfigFromViteEnvironment()
   const algorand = useMemo(() => AlgorandClient.fromConfig({ algodConfig }), [algodConfig])
 
+  const explorerBase = useMemo(() => {
+    switch ((algodConfig.network ?? '').toLowerCase()) {
+      case 'testnet':
+        return 'https://testnet.explorer.perawallet.app/tx/'
+      case 'mainnet':
+        return 'https://explorer.perawallet.app/tx/'
+      default:
+        return '' // LocalNet has no public explorer
+    }
+  }, [algodConfig.network])
+
   const appId = useMemo(() => {
     const raw = import.meta.env.VITE_APP_ID
     const parsed = Number(raw)
@@ -188,7 +199,15 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
                   <div>
                     {log.status} → {log.receiver} / {log.data}
                   </div>
-                  <div className="text-xs text-blue-700 break-all">Txn: {log.txId}</div>
+                  <div className="text-xs text-blue-700 break-all">
+                    Txn: {explorerBase ? (
+                      <a className="link" href={`${explorerBase}${log.txId}`} target="_blank" rel="noreferrer">
+                        {log.txId}
+                      </a>
+                    ) : (
+                      log.txId
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
