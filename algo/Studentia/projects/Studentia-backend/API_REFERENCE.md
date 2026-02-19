@@ -349,6 +349,99 @@ Body:
 }
 ```
 
+## 16) List data groups for a student
+### Request
+`GET /data-groups/:studentId`
+
+### Example
+`GET /data-groups/student-001`
+
+### Example response
+```json
+{
+  "ok": true,
+  "studentId": "student-001",
+  "dataGroups": [
+    { "id": "default:academics", "studentId": "student-001", "name": "Academics", "isCustom": false, "createdAt": null },
+    { "id": "default:portfolio", "studentId": "student-001", "name": "Portfolio", "isCustom": false, "createdAt": null },
+    { "id": "default:personal", "studentId": "student-001", "name": "Personal", "isCustom": false, "createdAt": null },
+    { "id": "67ca...", "studentId": "student-001", "name": "Research", "isCustom": true, "createdAt": "2026-02-20T..." }
+  ]
+}
+```
+
+## 17) Create custom data group
+### Request
+`POST /data-groups`
+
+Body:
+```json
+{
+  "studentId": "student-001",
+  "name": "Research"
+}
+```
+
+### Example response
+```json
+{
+  "ok": true,
+  "dataGroup": {
+    "id": "67ca...",
+    "studentId": "student-001",
+    "name": "Research",
+    "isCustom": true,
+    "createdAt": "2026-02-20T..."
+  }
+}
+```
+
+Notes:
+- Default groups (`Academics`, `Portfolio`, `Personal`) are always available.
+- Upload APIs validate `dataGroup` against default + student custom groups.
+- Invalid upload group returns:
+```json
+{
+  "error": "invalid dataGroup for this student. Create custom groups via POST /data-groups first"
+}
+```
+
+## 18) List documents grouped by data group
+### Request
+`GET /documents/:studentId/grouped`
+
+### Example
+`GET /documents/student-001/grouped`
+
+### Example response
+```json
+{
+  "ok": true,
+  "studentId": "student-001",
+  "totalDocuments": 3,
+  "groups": [
+    {
+      "dataGroup": "Portfolio",
+      "count": 2,
+      "documents": [
+        {
+          "id": "67d1...",
+          "studentId": "student-001",
+          "receiverGroup": "Recruiters",
+          "dataGroup": "Portfolio",
+          "fileName": "resume.pdf",
+          "mimeType": "application/pdf",
+          "sizeBytes": 23456,
+          "storageMode": "encrypted",
+          "sharedWith": [],
+          "createdAt": "2026-02-20T..."
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## PowerShell test commands
 ```powershell
 # 1) Health

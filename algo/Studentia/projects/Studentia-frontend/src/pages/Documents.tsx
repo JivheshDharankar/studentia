@@ -1,11 +1,7 @@
-import DocumentUploadsForm from "../components/DocumentUploadsForm";
+import { DocumentsManager } from '@/features/documents/DocumentsManager'
 
 function Documents() {
-  return (
-    <div>
-      <DocumentUploadsForm />
-    </div>
-  );
+  return <DocumentsManager />
 }
 
 export default Documents;

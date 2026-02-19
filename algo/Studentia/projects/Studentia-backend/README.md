@@ -33,12 +33,15 @@ API_PORT=3000
 
 ## API endpoints
 - `GET /health` → `{ ok: true }`
+- `GET /data-groups/:studentId` → list default + custom data groups for student
+- `POST /data-groups` → create custom data group for student
 - `POST /consents/grant` → body `{ studentId, receiverGroup, dataGroup, dataBlob? }` → `{ ok, txId, returnValue }`
 - `POST /consents/revoke` → body `{ studentId, receiverGroup, dataGroup }` → `{ ok, txId, returnValue }`
 - `GET /consents/:studentId` → `{ ok, records: [...] }`
 - `POST /documents/upload` → upload/store base64 payload in Mongo
 - `POST /documents/upload-form` → upload/store file via multipart form-data in Mongo
 - `GET /documents/:studentId` → list document metadata
+- `GET /documents/:studentId/grouped` → list documents grouped by `dataGroup`
 - `POST /documents/:id/share` → share only if on-chain consent is granted
 - `GET /documents/download/:id` → retrieve stored payload (owner/shared access rules)
 - `POST /access-requests` → requester creates a pending access request
@@ -47,6 +50,8 @@ API_PORT=3000
 - `POST /access-requests/:id/reject` → reject request
 
 Full request/response examples: see `API_REFERENCE.md`.
+
+Frontend handoff docs for file upload + data-group flow: see `FRONTEND_FILE_FLOW_GUIDE.md`.
 
 Auth: if `API_TOKEN` is set, include header `Authorization: Bearer <API_TOKEN>`.
 

@@ -3,6 +3,8 @@ import multer from 'multer'
 import { decryptBlob, encryptBlob } from '../utils/crypto.js'
 import { getConsentOnChain } from '../utils/algorand.js'
 import { DocumentModel } from '../models/Document.js'
+import { DataGroupModel } from '../models/DataGroup.js'
+import { canonicalDefaultDataGroup, normalizeDataGroupName } from '../utils/dataGroups.js'
 
 export const documentsRouter = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } })
@@ -23,6 +25,16 @@ function prepareStoredPayload(fileBase64: string) {
   return { storageMode, encryptedBlob, plainBlob }
 }
 
+async function resolveAllowedDataGroup(studentId: string, rawDataGroup: string) {
+  const defaultMatch = canonicalDefaultDataGroup(rawDataGroup)
+  if (defaultMatch) return defaultMatch
+
+  const normalized = normalizeDataGroupName(rawDataGroup)
+  const custom = await DataGroupModel.findOne({ studentId, normalizedName: normalized }).lean()
+  if (!custom) return null
+  return custom.name
+}
+
 documentsRouter.post('/upload', async (req, res) => {
   const { studentId, receiverGroup, dataGroup, fileName, mimeType, fileBase64 } = req.body || {}
 
@@ -31,13 +43,20 @@ documentsRouter.post('/upload', async (req, res) => {
   }
 
   try {
+    const allowedDataGroup = await resolveAllowedDataGroup(String(studentId), String(dataGroup))
+    if (!allowedDataGroup) {
+      return res.status(400).json({
+        error: 'invalid dataGroup for this student. Create custom groups via POST /data-groups first',
+      })
+    }
+
     const sizeBytes = Buffer.from(fileBase64, 'base64').length
     const { storageMode, encryptedBlob, plainBlob } = prepareStoredPayload(fileBase64)
 
     const created = await DocumentModel.create({
       studentId,
       receiverGroup,
-      dataGroup,
+      dataGroup: allowedDataGroup,
       fileName,
       mimeType,
       sizeBytes,
@@ -79,6 +98,13 @@ documentsRouter.post('/upload-form', upload.single('file'), async (req, res) => 
   }
 
   try {
+    const allowedDataGroup = await resolveAllowedDataGroup(String(studentId), String(dataGroup))
+    if (!allowedDataGroup) {
+      return res.status(400).json({
+        error: 'invalid dataGroup for this student. Create custom groups via POST /data-groups first',
+      })
+    }
+
     const fileBase64 = req.file.buffer.toString('base64')
     const sizeBytes = req.file.size
     const { storageMode, encryptedBlob, plainBlob } = prepareStoredPayload(fileBase64)
@@ -86,7 +112,7 @@ documentsRouter.post('/upload-form', upload.single('file'), async (req, res) => 
     const created = await DocumentModel.create({
       studentId,
       receiverGroup,
-      dataGroup,
+      dataGroup: allowedDataGroup,
       fileName: req.file.originalname,
       mimeType: req.file.mimetype || 'application/octet-stream',
       sizeBytes,
@@ -202,6 +228,48 @@ documentsRouter.get('/download/:id', async (req, res) => {
       },
       fileBase64,
       accessMode: ownerAccess ? 'owner' : 'shared',
+    })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'unknown error'
+    return res.status(500).json({ error: msg })
+  }
+})
+
+documentsRouter.get('/:studentId/grouped', async (req, res) => {
+  const { studentId } = req.params
+
+  try {
+    const docs = await DocumentModel.find({ studentId }).sort({ createdAt: -1 }).lean()
+    const grouped = new Map<string, any[]>()
+
+    docs.forEach((d) => {
+      const key = d.dataGroup
+      if (!grouped.has(key)) grouped.set(key, [])
+      grouped.get(key)?.push({
+        id: String(d._id),
+        studentId: d.studentId,
+        receiverGroup: d.receiverGroup,
+        dataGroup: d.dataGroup,
+        fileName: d.fileName,
+        mimeType: d.mimeType,
+        sizeBytes: d.sizeBytes,
+        storageMode: d.storageMode,
+        sharedWith: d.sharedWith,
+        createdAt: d.createdAt,
+      })
+    })
+
+    const groups = Array.from(grouped.entries()).map(([dataGroup, documents]) => ({
+      dataGroup,
+      count: documents.length,
+      documents,
+    }))
+
+    return res.json({
+      ok: true,
+      studentId,
+      totalDocuments: docs.length,
+      groups,
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'unknown error'

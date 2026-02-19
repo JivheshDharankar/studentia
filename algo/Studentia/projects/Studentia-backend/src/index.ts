@@ -16,6 +16,7 @@ import passport from 'passport'
 import { consentsRouter } from './routes/consents.js'
 import { documentsRouter } from './routes/documents.js'
 import { accessRequestsRouter } from './routes/accessRequests.js'
+import { dataGroupsRouter } from './routes/dataGroups.js'
 import { connectMongo } from './utils/db.js'
 
 dotenv.config()
@@ -31,6 +32,7 @@ app.get('/health', (_req, res) => res.json({ ok: true }))
 app.use('/consents', maybeAuth, consentsRouter)
 app.use('/documents', maybeAuth, documentsRouter)
 app.use('/access-requests', maybeAuth, accessRequestsRouter)
+app.use('/data-groups', maybeAuth, dataGroupsRouter)
 
 const port = Number(process.env.API_PORT || 3000)
 
