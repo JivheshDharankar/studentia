@@ -9,6 +9,9 @@
     },
     {
       "path": "./projects/Studentia-frontend"
+    },
+    {
+      "path": "projects/Studentia-backend"
     }
   ],
   "settings": {
