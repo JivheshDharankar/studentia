@@ -7,10 +7,7 @@ logger = logging.getLogger(__name__)
 
 # define deployment behaviour based on supplied app spec
 def deploy() -> None:
-    from smart_contracts.artifacts.consent_app.consent_app_client import (
-        HelloArgs,
-        ConsentAppFactory,
-    )
+    from smart_contracts.artifacts.consent_app.consent_app_client import ConsentAppFactory
 
     algorand = algokit_utils.AlgorandClient.from_environment()
     deployer_ = algorand.account.from_environment("DEPLOYER")
@@ -36,9 +33,14 @@ def deploy() -> None:
             )
         )
 
-    name = "world"
-    response = app_client.send.hello(args=HelloArgs(name=name))
+    response = app_client.send.grant_consent(
+        args={
+            "student_id": "demo-student",
+            "receiver_group": "college",
+            "data_group": "academic",
+        }
+    )
     logger.info(
-        f"Called hello on {app_client.app_name} ({app_client.app_id}) "
-        f"with name={name}, received: {response.abi_return}"
+        f"Called grant_consent on {app_client.app_name} ({app_client.app_id}) "
+        f"received: {response.abi_return}"
     )
