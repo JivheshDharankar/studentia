@@ -1,9 +1,27 @@
 import { Router } from 'express'
+import multer from 'multer'
 import { decryptBlob, encryptBlob } from '../utils/crypto.js'
 import { getConsentOnChain } from '../utils/algorand.js'
 import { DocumentModel } from '../models/Document.js'
 
 export const documentsRouter = Router()
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } })
+
+function prepareStoredPayload(fileBase64: string) {
+  let storageMode: 'plain' | 'encrypted' = 'plain'
+  let encryptedBlob: { iv: string; tag: string; data: string } | undefined
+  let plainBlob: string | undefined = fileBase64
+
+  try {
+    encryptedBlob = encryptBlob(fileBase64)
+    plainBlob = undefined
+    storageMode = 'encrypted'
+  } catch {
+    storageMode = 'plain'
+  }
+
+  return { storageMode, encryptedBlob, plainBlob }
+}
 
 documentsRouter.post('/upload', async (req, res) => {
   const { studentId, receiverGroup, dataGroup, fileName, mimeType, fileBase64 } = req.body || {}
@@ -14,18 +32,7 @@ documentsRouter.post('/upload', async (req, res) => {
 
   try {
     const sizeBytes = Buffer.from(fileBase64, 'base64').length
-
-    let storageMode: 'plain' | 'encrypted' = 'plain'
-    let encryptedBlob: { iv: string; tag: string; data: string } | undefined
-    let plainBlob: string | undefined = fileBase64
-
-    try {
-      encryptedBlob = encryptBlob(fileBase64)
-      plainBlob = undefined
-      storageMode = 'encrypted'
-    } catch {
-      storageMode = 'plain'
-    }
+    const { storageMode, encryptedBlob, plainBlob } = prepareStoredPayload(fileBase64)
 
     const created = await DocumentModel.create({
       studentId,
@@ -61,24 +68,48 @@ documentsRouter.post('/upload', async (req, res) => {
   }
 })
 
-documentsRouter.get('/:studentId', async (req, res) => {
-  const { studentId } = req.params
+documentsRouter.post('/upload-form', upload.single('file'), async (req, res) => {
+  const { studentId, receiverGroup, dataGroup } = req.body || {}
+
+  if (!studentId || !receiverGroup || !dataGroup) {
+    return res.status(400).json({ error: 'studentId, receiverGroup, dataGroup required' })
+  }
+  if (!req.file) {
+    return res.status(400).json({ error: 'file required (multipart field name: file)' })
+  }
+
   try {
-    const docs = await DocumentModel.find({ studentId }).sort({ createdAt: -1 }).lean()
+    const fileBase64 = req.file.buffer.toString('base64')
+    const sizeBytes = req.file.size
+    const { storageMode, encryptedBlob, plainBlob } = prepareStoredPayload(fileBase64)
+
+    const created = await DocumentModel.create({
+      studentId,
+      receiverGroup,
+      dataGroup,
+      fileName: req.file.originalname,
+      mimeType: req.file.mimetype || 'application/octet-stream',
+      sizeBytes,
+      fileBase64: plainBlob,
+      encryptedBlob,
+      storageMode,
+      sharedWith: [],
+    })
+
     return res.json({
       ok: true,
-      documents: docs.map((d) => ({
-        id: String(d._id),
-        studentId: d.studentId,
-        receiverGroup: d.receiverGroup,
-        dataGroup: d.dataGroup,
-        fileName: d.fileName,
-        mimeType: d.mimeType,
-        sizeBytes: d.sizeBytes,
-        storageMode: d.storageMode,
-        sharedWith: d.sharedWith,
-        createdAt: d.createdAt,
-      })),
+      document: {
+        id: String(created._id),
+        studentId: created.studentId,
+        receiverGroup: created.receiverGroup,
+        dataGroup: created.dataGroup,
+        fileName: created.fileName,
+        mimeType: created.mimeType,
+        sizeBytes: created.sizeBytes,
+        storageMode: created.storageMode,
+        sharedWith: created.sharedWith,
+        createdAt: created.createdAt,
+      },
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'unknown error'
@@ -171,6 +202,31 @@ documentsRouter.get('/download/:id', async (req, res) => {
       },
       fileBase64,
       accessMode: ownerAccess ? 'owner' : 'shared',
+    })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'unknown error'
+    return res.status(500).json({ error: msg })
+  }
+})
+
+documentsRouter.get('/:studentId', async (req, res) => {
+  const { studentId } = req.params
+  try {
+    const docs = await DocumentModel.find({ studentId }).sort({ createdAt: -1 }).lean()
+    return res.json({
+      ok: true,
+      documents: docs.map((d) => ({
+        id: String(d._id),
+        studentId: d.studentId,
+        receiverGroup: d.receiverGroup,
+        dataGroup: d.dataGroup,
+        fileName: d.fileName,
+        mimeType: d.mimeType,
+        sizeBytes: d.sizeBytes,
+        storageMode: d.storageMode,
+        sharedWith: d.sharedWith,
+        createdAt: d.createdAt,
+      })),
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'unknown error'

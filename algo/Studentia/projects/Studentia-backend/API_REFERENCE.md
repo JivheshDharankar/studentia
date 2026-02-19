@@ -147,6 +147,44 @@ Body:
 }
 ```
 
+## 7b) Upload document via multipart/form-data
+### Request
+`POST /documents/upload-form`
+
+Form fields:
+- `studentId` (text)
+- `receiverGroup` (text)
+- `dataGroup` (text)
+- `file` (file)
+
+### cURL example
+```bash
+curl -X POST http://localhost:3000/documents/upload-form \
+  -F "studentId=student-001" \
+  -F "receiverGroup=Recruiters" \
+  -F "dataGroup=Portfolio" \
+  -F "file=@./resume.pdf"
+```
+
+### Example response
+```json
+{
+  "ok": true,
+  "document": {
+    "id": "67b7...",
+    "studentId": "student-001",
+    "receiverGroup": "Recruiters",
+    "dataGroup": "Portfolio",
+    "fileName": "resume.pdf",
+    "mimeType": "application/pdf",
+    "sizeBytes": 23456,
+    "storageMode": "encrypted",
+    "sharedWith": [],
+    "createdAt": "2026-02-20T..."
+  }
+}
+```
+
 ### Example response
 ```json
 {
@@ -334,6 +372,9 @@ Invoke-WebRequest -Uri http://localhost:3000/consents/onchain/student-001 -UseBa
 # 7) Upload sample text file as base64
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('hello-studentia'))
 Invoke-WebRequest -Uri http://localhost:3000/documents/upload -Method POST -ContentType 'application/json' -Body ("{\"studentId\":\"student-001\",\"receiverGroup\":\"Recruiters\",\"dataGroup\":\"Portfolio\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"fileBase64\":\"$b64\"}") -UseBasicParsing | Select-Object -ExpandProperty Content
+
+# 7b) Upload file as multipart form-data
+curl.exe -X POST http://localhost:3000/documents/upload-form -F "studentId=student-001" -F "receiverGroup=Recruiters" -F "dataGroup=Portfolio" -F "file=@D:/path/to/hello.txt"
 
 # 8) List docs
 Invoke-WebRequest -Uri http://localhost:3000/documents/student-001 -UseBasicParsing | Select-Object -ExpandProperty Content

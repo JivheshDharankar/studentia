@@ -37,6 +37,7 @@ API_PORT=3000
 - `POST /consents/revoke` → body `{ studentId, receiverGroup, dataGroup }` → `{ ok, txId, returnValue }`
 - `GET /consents/:studentId` → `{ ok, records: [...] }`
 - `POST /documents/upload` → upload/store base64 payload in Mongo
+- `POST /documents/upload-form` → upload/store file via multipart form-data in Mongo
 - `GET /documents/:studentId` → list document metadata
 - `POST /documents/:id/share` → share only if on-chain consent is granted
 - `GET /documents/download/:id` → retrieve stored payload (owner/shared access rules)
