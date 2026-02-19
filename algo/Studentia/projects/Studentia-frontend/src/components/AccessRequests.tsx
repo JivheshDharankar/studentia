@@ -22,8 +22,16 @@ type AccessRequest = {
 };
 
 const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
-  const apiBase = useMemo(() => import.meta.env.VITE_API_BASE as string | undefined, []);
+  const apiBase = useMemo(() => {
+    const raw = import.meta.env.VITE_API_BASE as string | undefined;
+    if (!raw) return undefined;
+    return raw.trim().replace(/\/+$/, "");
+  }, []);
   const apiToken = useMemo(() => import.meta.env.VITE_API_TOKEN as string | undefined, []);
+  const accessBaseCandidates = useMemo(
+    () => (apiBase ? [`${apiBase}/access-requests`, `${apiBase}/api/access-requests`] : []),
+    [apiBase],
+  );
   const { enqueueSnackbar } = useSnackbar();
 
   const [studentId, setStudentId] = useState("student-001");
@@ -53,6 +61,21 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     );
   };
 
+  const fetchAccess = async (path: string, init?: RequestInit) => {
+    let lastError: Error | null = null;
+
+    for (const base of accessBaseCandidates) {
+      const resp = await fetch(`${base}${path}`, init);
+      if (resp.status === 404) {
+        lastError = new Error(`Route not found at ${base}${path}`);
+        continue;
+      }
+      return { resp, data: await parseResponse(resp) };
+    }
+
+    throw lastError || new Error("No valid access-requests endpoint found");
+  };
+
   const ensureApi = () => {
     if (!apiBase) {
       enqueueSnackbar("Set VITE_API_BASE to use access-request APIs", { variant: "warning" });
@@ -69,7 +92,7 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     }
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBase}/access-requests`, {
+      const { resp, data } = await fetchAccess("", {
         method: "POST",
         headers: headers(true),
         body: JSON.stringify({
@@ -79,7 +102,6 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
           purpose: purpose.trim(),
         }),
       });
-      const data = await parseResponse(resp);
       if (!resp.ok) throw new Error(data.error || "failed to create request");
       const createdId = data.request?.id as string | undefined;
       if (createdId) setRequestId(createdId);
@@ -99,10 +121,9 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     }
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBase}/access-requests/student/${encodeURIComponent(studentId.trim())}`, {
+      const { resp, data } = await fetchAccess(`/student/${encodeURIComponent(studentId.trim())}`, {
         headers: headers(false),
       });
-      const data = await parseResponse(resp);
       if (!resp.ok) throw new Error(data.error || "failed to fetch student requests");
       setStudentRequests((data.requests as AccessRequest[] | undefined) || []);
       enqueueSnackbar("Student requests refreshed", { variant: "success" });
@@ -120,10 +141,9 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     }
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBase}/access-requests/requester/${encodeURIComponent(requesterGroup.trim())}`, {
+      const { resp, data } = await fetchAccess(`/requester/${encodeURIComponent(requesterGroup.trim())}`, {
         headers: headers(false),
       });
-      const data = await parseResponse(resp);
       if (!resp.ok) throw new Error(data.error || "failed to fetch requester requests");
       setRequesterRequests((data.requests as AccessRequest[] | undefined) || []);
       enqueueSnackbar("Requester requests refreshed", { variant: "success" });
@@ -141,11 +161,10 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     }
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBase}/access-requests/${encodeURIComponent(requestId.trim())}/approve`, {
+      const { resp, data } = await fetchAccess(`/${encodeURIComponent(requestId.trim())}/approve`, {
         method: "POST",
         headers: headers(false),
       });
-      const data = await parseResponse(resp);
       if (!resp.ok) throw new Error(data.error || "failed to approve request");
       enqueueSnackbar("Access request approved (on-chain grant sent)", { variant: "success" });
       await fetchStudentRequests();
@@ -164,12 +183,11 @@ const AccessRequests = ({ openModal, setModalState }: AccessRequestsProps) => {
     }
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBase}/access-requests/${encodeURIComponent(requestId.trim())}/reject`, {
+      const { resp, data } = await fetchAccess(`/${encodeURIComponent(requestId.trim())}/reject`, {
         method: "POST",
         headers: headers(true),
         body: JSON.stringify({ reason: rejectReason.trim() }),
       });
-      const data = await parseResponse(resp);
       if (!resp.ok) throw new Error(data.error || "failed to reject request");
       enqueueSnackbar("Access request rejected", { variant: "success" });
       await fetchStudentRequests();

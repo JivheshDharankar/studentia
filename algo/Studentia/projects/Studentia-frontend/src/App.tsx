@@ -2,6 +2,7 @@ import { SupportedWallet, WalletId, WalletManager, WalletProvider } from "@txnla
 import { SnackbarProvider } from "notistack";
 import Home from "./Home";
 import { getAlgodConfigFromViteEnvironment, getKmdConfigFromViteEnvironment } from "./utils/network/getAlgoClientConfigs";
+import { Routes, Route } from "react-router-dom";
 
 // pages
 import StudentDashboard from "./pages/StudentDashboard.tsx";
@@ -53,7 +54,9 @@ export default function App() {
     <SnackbarProvider maxSnack={3}>
       <WalletProvider manager={walletManager}>
         <Home />
-        <StudentDashboard />
+        <Routes>
+          <StudentDashboard />
+        </Routes>
       </WalletProvider>
     </SnackbarProvider>
   );
