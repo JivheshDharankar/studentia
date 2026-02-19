@@ -3,6 +3,9 @@ import { SnackbarProvider } from "notistack";
 import Home from "./Home";
 import { getAlgodConfigFromViteEnvironment, getKmdConfigFromViteEnvironment } from "./utils/network/getAlgoClientConfigs";
 
+// pages
+import StudentDashboard from "./pages/StudentDashboard.tsx";
+
 let supportedWallets: SupportedWallet[];
 if (import.meta.env.VITE_ALGOD_NETWORK === "localnet") {
   const kmdConfig = getKmdConfigFromViteEnvironment();
@@ -50,6 +53,7 @@ export default function App() {
     <SnackbarProvider maxSnack={3}>
       <WalletProvider manager={walletManager}>
         <Home />
+        <StudentDashboard />
       </WalletProvider>
     </SnackbarProvider>
   );

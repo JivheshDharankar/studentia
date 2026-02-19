@@ -82,7 +82,7 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
           receiver: r.receiverGroup ?? r.receiver ?? "",
           data: r.dataGroup ?? r.data ?? "",
           txId: r.txId ?? "",
-        }))
+        })),
       );
       enqueueSnackbar("Status refreshed", { variant: "success" });
     } catch (e) {
@@ -115,7 +115,7 @@ const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
           receiver: s.receiverGroup ?? "",
           data: s.dataGroup ?? "",
           boxKey: s.boxKey ?? "",
-        }))
+        })),
       );
       enqueueSnackbar("On-chain status refreshed", { variant: "success" });
     } catch (e) {

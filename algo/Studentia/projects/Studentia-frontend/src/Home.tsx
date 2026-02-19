@@ -4,6 +4,9 @@ import React, { useMemo, useState } from "react";
 import ConnectWallet from "./components/ConnectWallet";
 import Transact from "./components/Transact";
 import AppCalls from "./components/AppCalls";
+import AccessRequests from "./components/AccessRequests";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 interface HomeProps {}
 
@@ -11,6 +14,7 @@ const Home: React.FC<HomeProps> = () => {
   const [openWalletModal, setOpenWalletModal] = useState<boolean>(false);
   const [openDemoModal, setOpenDemoModal] = useState<boolean>(false);
   const [appCallsDemoModal, setAppCallsDemoModal] = useState<boolean>(false);
+  const [accessRequestsModal, setAccessRequestsModal] = useState<boolean>(false);
   const { activeAddress } = useWallet();
   const appId = useMemo(() => import.meta.env.VITE_APP_ID ?? "Set VITE_APP_ID", []);
   const hasApiBase = useMemo(() => Boolean(import.meta.env.VITE_API_BASE), []);
@@ -25,6 +29,10 @@ const Home: React.FC<HomeProps> = () => {
 
   const toggleAppCallsModal = () => {
     setAppCallsDemoModal(!appCallsDemoModal);
+  };
+
+  const toggleAccessRequestsModal = () => {
+    setAccessRequestsModal(!accessRequestsModal);
   };
 
   return (
@@ -49,8 +57,16 @@ const Home: React.FC<HomeProps> = () => {
               {activeAddress ? "Change / Disconnect Wallet" : "Connect Wallet"}
             </button>
 
-            <button data-test-id="appcalls-demo" className={`btn ${!activeAddress && !hasApiBase ? "btn-disabled" : ""}`} onClick={toggleAppCallsModal}>
+            <button
+              data-test-id="appcalls-demo"
+              className={`btn ${!activeAddress && !hasApiBase ? "btn-disabled" : ""}`}
+              onClick={toggleAppCallsModal}
+            >
               Consent: Grant / Revoke
+            </button>
+
+            <button data-test-id="access-requests-demo" className={`btn ${!hasApiBase ? "btn-disabled" : ""}`} onClick={toggleAccessRequestsModal}>
+              Access Requests (test)
             </button>
 
             <button data-test-id="transactions-demo" className={`btn ${!activeAddress ? "btn-disabled" : ""}`} onClick={toggleDemoModal}>
@@ -70,7 +86,11 @@ const Home: React.FC<HomeProps> = () => {
           <ConnectWallet openModal={openWalletModal} closeModal={toggleWalletModal} />
           <Transact openModal={openDemoModal} setModalState={setOpenDemoModal} />
           <AppCalls openModal={appCallsDemoModal} setModalState={setAppCallsDemoModal} />
+          <AccessRequests openModal={accessRequestsModal} setModalState={setAccessRequestsModal} />
         </div>
+      </div>
+      <div className="flex min-h-svh flex-col items-center justify-center">
+        <Button>Click me</Button>
       </div>
     </div>
   );
