@@ -338,8 +338,10 @@ export function RequestersManager() {
                         </tr>
                       </thead>
                       <tbody>
-                        {store.requestGroups.map((group) => (
-                          <tr key={group.id} className="border-b last:border-b-0">
+                        {store.requestGroups.map((group) => {
+                          const isSelected = store.selectedRequestGroup === group.name
+                          return (
+                          <tr key={group.id} className={`border-b last:border-b-0 ${isSelected ? 'bg-muted/30' : ''}`}>
                             <td className="px-3 py-2">{group.name}</td>
                             <td className="px-3 py-2">
                               <Badge variant={group.isCustom ? 'secondary' : 'outline'}>
@@ -348,12 +350,16 @@ export function RequestersManager() {
                             </td>
                             <td className="px-3 py-2">{group.memberCount}</td>
                             <td className="px-3 py-2">
-                              <Button size="sm" variant="outline" onClick={() => store.setSelectedRequestGroup(group.name)}>
-                                Select
+                              <Button
+                                size="sm"
+                                variant={isSelected ? 'default' : 'outline'}
+                                onClick={() => store.setSelectedRequestGroup(group.name)}
+                              >
+                                {isSelected ? 'Selected' : 'Select'}
                               </Button>
                             </td>
                           </tr>
-                        ))}
+                        )})}
                         {store.requestGroups.length === 0 && (
                           <tr>
                             <td className="px-3 py-4 text-muted-foreground" colSpan={4}>
