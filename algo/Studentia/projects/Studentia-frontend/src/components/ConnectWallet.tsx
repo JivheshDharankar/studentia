@@ -1,5 +1,13 @@
 import { useWallet, Wallet, WalletId } from '@txnlab/use-wallet-react'
 import Account from './Account'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
 
 interface ConnectWalletInterface {
   openModal: boolean
@@ -12,54 +20,43 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
   const isKmd = (wallet: Wallet) => wallet.id === WalletId.KMD
 
   return (
-    <dialog id="connect_wallet_modal" className={`modal ${openModal ? 'modal-open' : ''}`}style={{ display: openModal ? 'block' : 'none' }}>
-      <form method="dialog" className="modal-box">
-        <h3 className="font-bold text-2xl">Select wallet provider</h3>
-
-        <div className="grid m-2 pt-5">
+    <Dialog open={openModal} onOpenChange={closeModal}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Select wallet provider</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
           {activeAddress && (
             <>
               <Account />
               <div className="divider" />
             </>
           )}
-
           {!activeAddress &&
             wallets?.map((wallet) => (
-              <button
+              <Button
                 data-test-id={`${wallet.id}-connect`}
-                className="btn border-teal-800 border-1  m-2"
                 key={`provider-${wallet.id}`}
-                onClick={() => {
-                  return wallet.connect()
-                }}
+                onClick={() => wallet.connect()}
+                variant="outline"
+                className="justify-start"
               >
                 {!isKmd(wallet) && (
                   <img
                     alt={`wallet_icon_${wallet.id}`}
                     src={wallet.metadata.icon}
-                    style={{ objectFit: 'contain', width: '30px', height: 'auto' }}
+                    className="w-6 h-6 mr-2"
                   />
                 )}
                 <span>{isKmd(wallet) ? 'LocalNet Wallet' : wallet.metadata.name}</span>
-              </button>
+              </Button>
             ))}
         </div>
-
-        <div className="modal-action grid">
-          <button
-            data-test-id="close-wallet-modal"
-            className="btn"
-            onClick={() => {
-              closeModal()
-            }}
-          >
-            Close
-          </button>
+        <DialogFooter>
+          <Button onClick={closeModal}>Close</Button>
           {activeAddress && (
-            <button
-              className="btn btn-warning"
-              data-test-id="logout"
+            <Button
+              variant="destructive"
               onClick={async () => {
                 if (wallets) {
                   const activeWallet = wallets.find((w) => w.isActive)
@@ -76,11 +73,12 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
               }}
             >
               Logout
-            </button>
+            </Button>
           )}
-        </div>
-      </form>
-    </dialog>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
+
 export default ConnectWallet
