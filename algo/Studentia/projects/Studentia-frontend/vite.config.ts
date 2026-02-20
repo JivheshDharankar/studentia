@@ -22,6 +22,8 @@ export default defineConfig({
   },
 
   server: {
-    allowedHosts: [ "7c62-27-107-94-38.ngrok-free.app"],
+    host: true,
+    cors: true,
+    allowedHosts: true,
   }
 });
